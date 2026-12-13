@@ -192,7 +192,7 @@ var CHECK=[
 ];
 
 function defaults(){return {
-  rate:RATE0,budget:3000,tattooDays:5,
+  rate:RATE0,budget:6000,tattooDays:5,
   flights:{robert:1200,courtney:1200},
   fi:{out:{booked:false,flight:'',conf:''},retR:{booked:false,flight:'',conf:''},retC:{booked:false,flight:'',conf:''}},
   done:{},check:{pto:true},lists:{travel:[],activities:[],eats:[]},tab:'costs'};}
@@ -236,24 +236,27 @@ function totals(){
           prepaid:tr.pre+ac.pre+ea.pre,tr:tr,ac:ac,ea:ea};
 }
 
-var W=[400,400,500,300,300,300,800];
+var BILLS=2006; // bills, subs and everyday spending taken out of each paycheck (cautious estimate)
+var PAYS=[['d1215','2026-12-15',3836],['d1231','2026-12-31',4221],['d0115','2027-01-15',4563],['d0129','2027-01-29',4221],['d0212','2027-02-12',3879],['d0226','2027-02-26',4221],['d0315','2027-03-15',3537],['d0331','2027-03-31',4221],['d0415','2027-04-15',4563],['d0430','2027-04-30',4221]];
+var W=[800,600,700,200,100,400,1000,700];
 function plan(){
   var T=totals();
-  var sp=function(i){if(i<6)return Math.round(S.budget*W[i]/3000);var s=0;for(var j=0;j<6;j++)s+=Math.round(S.budget*W[j]/3000);return S.budget-s;};
+  var sp=function(i){if(i<7)return Math.round(S.budget*W[i]/4500);var s=0;for(var j=0;j<7;j++)s+=Math.round(S.budget*W[j]/4500);return S.budget-s;};
   var bal=Math.round(T.tatBal),t1=Math.ceil(bal/2),t2=bal-t1;
   var st=function(id){var x=STAYS.filter(function(s){return s.id===id;})[0];return usd(x);};
-  return [
-   {id:'d1215',date:'2026-12-15',note:'Christmas presents come first. Only buy one flight.',parts:[{k:'pay',l:'Flight #1 (Robert)',a:S.flights.robert}]},
-   {id:'d1231',date:'2026-12-31',parts:[{k:'pay',l:'Flight #2 (Courtney)',a:S.flights.courtney}]},
-   {id:'d0115',date:'2027-01-15',parts:[{k:'pay',l:'Tattoo balance, part 1',a:t1},{k:'save',l:'Spending money',a:sp(0)}]},
-   {id:'d0131',date:'2027-01-31',parts:[{k:'pay',l:'Tattoo balance, part 2',a:t2},{k:'save',l:'Spending money',a:sp(1)}]},
-   {id:'d0215',date:'2027-02-15',parts:[{k:'hold',l:'Airbnb Ubud (due Mar 28)',a:st('ubd1')}]},
-   {id:'d0228',date:'2027-02-28',parts:[{k:'save',l:'Spending money',a:sp(2)}]},
-   {id:'d0315',date:'2027-03-15',parts:[{k:'hold',l:'Goya + Hotel Indigo',a:st('goy')+st('ind')},{k:'save',l:'Spending money',a:sp(3)}]},
-   {id:'d0331',date:'2027-03-31',parts:[{k:'hold',l:'RONJA',a:st('ron')},{k:'save',l:'Spending money',a:sp(4)}]},
-   {id:'d0415',date:'2027-04-15',parts:[{k:'hold',l:'Airbnb Uluwatu (due Apr 19)',a:st('ulu1')},{k:'save',l:'Spending money',a:sp(5)}]},
-   {id:'d0430',date:'2027-04-30',parts:[{k:'save',l:'Spending money',a:sp(6)}]}
+  var rows=[
+   {parts:[{k:'pay',l:'Flight #1 (Robert)',a:S.flights.robert}],note:'Christmas gifts come out of what is left after this. If that is not enough, buy this flight on Dec 31 instead.'},
+   {parts:[{k:'pay',l:'Flight #2 (Courtney)',a:S.flights.courtney}]},
+   {parts:[{k:'pay',l:'Tattoo balance, part 1',a:t1},{k:'save',l:'Spending money',a:sp(0)}]},
+   {parts:[{k:'pay',l:'Tattoo balance, part 2',a:t2},{k:'save',l:'Spending money',a:sp(1)}]},
+   {parts:[{k:'save',l:'Spending money',a:sp(2)}]},
+   {parts:[{k:'hold',l:'Airbnb Ubud (due Mar 28)',a:st('ubd1')},{k:'save',l:'Spending money',a:sp(3)}]},
+   {parts:[{k:'hold',l:'Goya + Hotel Indigo',a:st('goy')+st('ind')},{k:'save',l:'Spending money',a:sp(4)}]},
+   {parts:[{k:'hold',l:'RONJA',a:st('ron')},{k:'hold',l:'Airbnb Uluwatu (due Apr 19)',a:st('ulu1')},{k:'save',l:'Spending money',a:sp(5)}]},
+   {parts:[{k:'save',l:'Spending money',a:sp(6)}]},
+   {parts:[{k:'save',l:'Spending money',a:sp(7)}],note:'This pay lands the day you leave.'}
   ];
+  return rows.map(function(r,i){r.id=PAYS[i][0];r.date=PAYS[i][1];r.check=PAYS[i][2];r.left=r.check-BILLS-rowTotal(r);return r;});
 }
 function rowTotal(r){var t=0;r.parts.forEach(function(p){t+=p.a;});return t;}
 
@@ -278,15 +281,20 @@ function viewCosts(){
   P.forEach(function(r){
     var d=!!S.done[r.id];
     h+='<div class="plan'+(d?' done':'')+'"><input type="checkbox" data-path="done.'+r.id+'" data-type="bool"'+(d?' checked':'')+' aria-label="Done">';
-    h+='<div class="parts"><div class="row"><span class="d">'+fdw(r.date)+(r.id===next?' <span class="pill">Next</span>':'')+'</span><b>'+m0(rowTotal(r))+'</b></div>';
+    h+='<div class="parts"><div class="row"><span class="d">'+fdw(r.date)+(r.id===next?' <span class="pill">Next</span>':'')+'</span><b>'+m0(rowTotal(r))+'</b></div><div class="sm mute">Paycheck '+m0(r.check)+'</div>';
     r.parts.forEach(function(p){h+='<div class="part"><span><span class="tag '+p.k+'">'+({pay:'Pay',hold:'Set aside',save:'Save'})[p.k]+'</span>'+esc(p.l)+'</span><span>'+m0(p.a)+'</span></div>';});
+    h+='<div class="part" style="margin-top:4px"><span class="sm mute">Left after bills and this plan</span><b class="sm" style="color:'+(r.left<0?'var(--red)':'inherit')+'">'+m0(r.left)+'</b></div>';
     if(r.note)h+='<div class="sm mute" style="margin-top:4px">'+esc(r.note)+'</div>';
     h+='</div></div>';
   });
   if(T.prepaid>0)h+='<div class="note">'+m0(T.prepaid)+' of activities, eats and travel extras is marked paid before the trip and is not scheduled above.</div>';
   h+='<div class="sm mute" style="margin-top:10px"><b>Pay</b> = send now. <b>Set aside</b> = a booking charges your card on its own date, so keep the money ready. <b>Save</b> = move into your locked account.</div></div>';
 
-  h+='<div class="card"><h2>Can you afford it?</h2><div class="kv"><span>Savings today</span><b>$0</b></div><div class="kv"><span>Left after bills, per month</span><b>about $4,100</b></div><div class="kv"><span>Rent (1st) and car (15th)</span><b>already counted</b></div><div class="kv"><span>Still to cover by Apr 30</span><b>'+m0(Math.max(T.total-T.tatPaid,0))+'</b></div><div class="sm mute" style="margin-top:6px">Dec 15 to Apr 30 is about 4.5 months, roughly $18,000 left after bills. That covers this plan with room for Christmas and surprises, if you actually move the money on payday.</div></div>';
+  var avail=0;P.forEach(function(r){avail+=r.check-BILLS;});
+  var commit=S.flights.robert+S.flights.courtney+T.tatBal+T.stays+S.budget;
+  var room=avail-commit;
+  h+='<div class="card"><h2>Room in your budget</h2><div class="kv"><span>Paychecks, Dec 15 to Apr 30</span><b>'+m0(P.reduce(function(a,r){return a+r.check;},0))+'</b></div><div class="kv"><span>Bills and everyday (about $2,006 per check)</span><b>-'+m0(BILLS*P.length)+'</b></div><div class="kv"><span>Flights, tattoo, stays, spending money</span><b>-'+m0(commit)+'</b></div><div class="kv"><span>Room left over</span><b style="color:'+(room<0?'var(--red)':'var(--accent)')+'">'+m0(room)+'</b></div><div class="sm mute" style="margin-top:6px">This is before Christmas gifts and anything else you add. Savings today are $0, so this only exists if the money moves on each payday. Shopping, Grant Money, Christmas and the proposal all come out of it.</div></div>';
+  h+='<div class="card"><h2>After you land</h2><div class="sm mute">The May 14 paycheck ($4,221) arrives while you are in Bali. The May 28 paycheck ($3,879) drops by about $340 to $430 for each unpaid day off, so the unpaid May 3 to 7 costs you about $1,700 to $2,100. Remote days May 10 to 14 are paid.</div></div>';
   h+='<div class="card"><h2>Stays</h2>';
   STAYS.forEach(function(s){h+='<div class="line"><span>'+fd(s.start)+' – '+fd(s.end)+'<br><span class="sm mute">'+esc(s.city)+' · '+esc(s.plat)+'</span></span><span class="r">'+m(usd(s))+'</span></div>';});
   h+='<div class="line"><b>Total</b><span class="r">'+m(T.stays)+'</span></div></div>';
